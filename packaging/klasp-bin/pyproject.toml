@@ -1,0 +1,45 @@
+# The klasp command-line program as a wheel, so that uv or pip can install it:
+# the executable goes to the environment's bin/, and MPICH (the library and
+# mpirun) comes with it from PyPI. Build it with ./build_wheel.sh.
+#
+# The Python module (`import klasp`) is the pyproject.toml at the top, not this.
+
+[build-system]
+requires = ["scikit-build-core>=0.10", "mpich>=5.0,<6"]
+build-backend = "scikit_build_core.build"
+
+[project]
+# Not "klasp": that name on PyPI is an unrelated project.
+name = "klasp-bin"
+version = "0.1.0"
+description = "Crystal structure prediction on Kokkos: the klasp program, with PET"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { file = "LICENSE" }
+# libmpi.so.12, found through the executable's RUNPATH ($ORIGIN/../lib), and the
+# mpirun that goes with it.
+dependencies = ["mpich>=5.0,<6"]
+
+[tool.scikit-build]
+minimum-version = "0.10"
+cmake.version = ">=3.22"
+cmake.source-dir = "../.."
+build.targets = ["klasp"]
+install.components = ["wheel"]
+wheel.packages = []
+wheel.license-files = ["LICENSE", "THIRD_PARTY_LICENSES.txt"]
+# An executable: one wheel for every Python 3.
+wheel.py-api = "py3"
+
+[tool.scikit-build.cmake.define]
+KLASP_BUILD_WHEEL = "ON"
+KLASP_BUILD_TESTS = "OFF"
+KLASP_BACKEND = "serial"
+KLASP_ENABLE_PET = "ON"
+# Runs on any x86-64; OpenBLAS picks its kernels for the CPU at run time.
+KLASP_ARCH_NATIVE = "OFF"
+# PET's matrix products. Static, so the wheel needs no BLAS installed.
+BLA_VENDOR = "OpenBLAS"
+BLA_STATIC = "ON"
+# The pocketfft fallback, whether or not this machine has FFTW.
+CMAKE_DISABLE_FIND_PACKAGE_PkgConfig = "ON"

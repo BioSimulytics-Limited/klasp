@@ -238,7 +238,7 @@ if(KLASP_ENABLE_PET)
     CPMAddPackage(
         NAME pet_kokkos
         GITHUB_REPOSITORY peterspackman/pet-kokkos
-        GIT_TAG 8a86b35ebde13171a4d7304773c04fe56d114e87
+        GIT_TAG fd836b567be629124c2d724d021e6e8c4576436b
         OPTIONS "PET_ARCH_NATIVE ${KLASP_ARCH_NATIVE}"
     )
 endif()
@@ -405,6 +405,26 @@ endif()
 install(TARGETS klasp klasp-energy
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
+
+# The klasp-bin wheel (packaging/klasp-bin): the program alone, in the
+# environment's bin/, finding the mpich wheel's libmpi in the lib/ beside it.
+# libstdc++ goes in statically, so the wheel does not depend on the host's.
+option(KLASP_BUILD_WHEEL "Install rule for the klasp-bin wheel" OFF)
+if(KLASP_BUILD_WHEEL)
+    if(KLASP_ENABLE_PET AND NOT PET_BLAS_HAS_CBLAS)
+        message(FATAL_ERROR "No CBLAS found: the wheel's PET would be 12-20 times slower")
+    endif()
+    target_link_options(klasp PRIVATE -static-libstdc++ -static-libgcc)
+    # mpicxx's only link flags are an rpath to the MPICH the wheel is built with.
+    set_property(TARGET MPI::MPI_CXX PROPERTY INTERFACE_LINK_OPTIONS "")
+    set_target_properties(klasp PROPERTIES
+        BUILD_WITH_INSTALL_RPATH ON
+        INSTALL_RPATH "$ORIGIN/../lib"
+    )
+    install(TARGETS klasp
+        RUNTIME DESTINATION "${SKBUILD_SCRIPTS_DIR}" COMPONENT wheel
+    )
+endif()
 
 install(TARGETS klasp_core klasp_mpi klasp_warnings
     EXPORT klaspTargets
